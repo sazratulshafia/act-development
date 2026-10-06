@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.env*
+Asset
+scripts
+*.tsbuildinfo
+npm-debug.log*

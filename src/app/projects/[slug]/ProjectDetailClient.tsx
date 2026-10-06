@@ -1,736 +1,406 @@
-'use client';
+'use client'
 
-import React, { useState } from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { 
-  Building2, 
-  MapPin, 
-  Compass, 
-  CheckCircle2, 
-  Calendar, 
-  FileText, 
-  PhoneCall, 
-  ArrowLeft, 
-  Share2, 
-  Bed, 
-  Bath, 
-  Maximize2, 
-  ShieldCheck, 
-  Zap, 
-  Waves, 
-  Layers, 
-  ChevronsUp, 
-  Check, 
-  Sparkles,
-  ExternalLink,
-  MessageCircle,
-  HelpCircle,
-  ArrowRight
-} from 'lucide-react';
-import { Project, Floorplan } from '@/data/mockData';
-import ScheduleModal from '@/components/ScheduleModal';
+import { X } from 'lucide-react'
+import Image from 'next/image'
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
 
-interface Props {
-  project: Project;
-}
+import { Field, FormDone, FormFoot, useInquiry } from '@/components/Field'
+import { useLenis } from '@/components/SmoothScroll'
+import { ArrowLink, Button, Datum } from '@/components/ui'
+import { useVisit } from '@/components/Visit'
+import { LOCATIONS_DATA, PROJECTS_DATA, type Project } from '@/data/mockData'
+import { crore, levelsAboveGround, sft, STATUS_LABEL, usdFromCrore } from '@/lib/format'
+import { lines, validPhone } from '@/lib/inquiry'
 
-export default function ProjectDetailClient({ project }: Props) {
-  const [activeFloorplanId, setActiveFloorplanId] = useState<string>(
-    project.floorplans[0]?.id || ''
-  );
-  const [selectedGalleryImage, setSelectedGalleryImage] = useState<string>(project.heroImage);
-  const [isScheduleOpen, setIsScheduleOpen] = useState<boolean>(false);
-  const [isBrochureModalOpen, setIsBrochureModalOpen] = useState<boolean>(false);
-  const [brochureEmail, setBrochureEmail] = useState<string>('');
-  const [brochurePhone, setBrochurePhone] = useState<string>('');
-  const [brochureSuccess, setBrochureSuccess] = useState<boolean>(false);
+export default function ProjectDetailClient({ project: p }: { project: Project }) {
+  const visit = useVisit()
+  const lenis = useLenis()
+  const [unit, setUnit] = useState(p.floorplans[0]?.id)
+  const [lightbox, setLightbox] = useState<string | null>(null)
+  const [brochure, setBrochure] = useState(false)
+  const loc = LOCATIONS_DATA.find((l) => l.id === p.locationId)
+  const idx = PROJECTS_DATA.findIndex((x) => x.slug === p.slug)
+  const next = PROJECTS_DATA[(idx + 1) % PROJECTS_DATA.length]
+  const fp = p.floorplans.find((f) => f.id === unit) ?? p.floorplans[0]
 
-  const activeFloorplan = project.floorplans.find((f) => f.id === activeFloorplanId) || project.floorplans[0];
+  // Overlays stop the smooth scroller and close on Escape.
+  const overlay = Boolean(lightbox) || brochure
+  useEffect(() => {
+    if (!overlay) return
+    lenis?.stop()
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setLightbox(null)
+      setBrochure(false)
+    }
+    window.addEventListener('keydown', esc)
+    return () => {
+      lenis?.start()
+      window.removeEventListener('keydown', esc)
+    }
+  }, [overlay, lenis])
 
-  const handleBrochureSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!brochureEmail && !brochurePhone) return;
-    setBrochureSuccess(true);
-    setTimeout(() => {
-      window.open('/images/brand/act-banner-cover.png', '_blank');
-    }, 1000);
-  };
-
-  const whatsappMessage = encodeURIComponent(
-    `Hello Act Development, I would like to inquire about ${project.title} (${project.locationName}). Starting price: ৳${project.startingPriceBdt} Cr.`
-  );
+  const facts: [string, string][] = [
+    ['Plot', `${p.landAreaKatha.toFixed(2)} katha`],
+    ['Storeys', p.buildingStoried.replace(/\s*Storied/i, '')],
+    ['Homes', `${p.totalUnits} · ${p.unitsPerFloor} per floor`],
+    ['Sizes', p.sizeRangeSft],
+    ['Handover', p.expectedHandoverDate],
+    ['From', crore(p.startingPriceBdt)],
+  ]
 
   return (
-    <div style={{ backgroundColor: '#ffffff', minHeight: '100vh', paddingTop: '76px' }}>
-      
-      {/* Top Breadcrumb Bar */}
-      <div style={{ 
-        backgroundColor: '#f8fafc', 
-        borderBottom: '1px solid #e2e8f0',
-        padding: '12px 24px'
-      }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Link 
-            href="/projects" 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '8px', 
-              color: '#4b5563', 
-              fontSize: '13px', 
-              fontWeight: 600,
-              textDecoration: 'none',
-              transition: 'color 0.2s ease'
-            }}
-            onMouseOver={(e) => (e.currentTarget.style.color = '#e60023')}
-            onMouseOut={(e) => (e.currentTarget.style.color = '#4b5563')}
-          >
-            <ArrowLeft size={16} />
-            <span>Back to All Residences</span>
-          </Link>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <span style={{ fontSize: '13px', color: '#111827', fontWeight: 700, display: 'none' }} className="md:inline">
-              {project.title} • {project.locationName}
-            </span>
-            <button
-              onClick={() => setIsScheduleOpen(true)}
-              className="btn-red"
-              style={{ padding: '6px 16px', fontSize: '12px' }}
-            >
-              Book Viewing
-            </button>
-          </div>
+    <>
+      {/* G — the building */}
+      <section className="pd-hero" data-theme="dark" data-level="G" data-level-name={p.title}>
+        <div className="pd-hero__img" data-parallax="0.06">
+          <Image src={p.heroImage} alt={`${p.title}, ${p.locationName}: render`} fill sizes="100vw" loading="eager" fetchPriority="high" />
         </div>
-      </div>
-
-      {/* Hero Showcase Section */}
-      <section style={{ position: 'relative', height: '70vh', minHeight: '520px', width: '100%' }}>
-        <Image
-          src={selectedGalleryImage}
-          alt={project.title}
-          fill
-          priority
-          style={{ objectFit: 'cover' }}
-        />
-        {/* Subtle gradient overlay */}
-        <div style={{ 
-          position: 'absolute', 
-          inset: 0, 
-          background: 'linear-gradient(to top, rgba(17, 24, 39, 0.95) 0%, rgba(17, 24, 39, 0.3) 60%, rgba(17, 24, 39, 0.6) 100%)' 
-        }} />
-
-        {/* Content over hero */}
-        <div style={{ 
-          position: 'absolute', 
-          bottom: '36px', 
-          left: 0, 
-          right: 0, 
-          padding: '0 24px' 
-        }}>
-          <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-            
-            {/* Top Badges */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '14px' }}>
-              <div style={{ 
-                padding: '4px 10px', 
-                borderRadius: '4px', 
-                fontSize: '11px', 
-                fontWeight: 700, 
-                letterSpacing: '0.08em', 
-                textTransform: 'uppercase',
-                backgroundColor: project.status === 'ready' ? '#16a34a' : '#e60023',
-                color: '#ffffff',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-              }}>
-                {project.status === 'ready' ? 'Ready for Handover' : `Under Construction (${project.currentConstructionProgress}% Complete)`}
+        <div className="pd-hero__veil" />
+        <div className="pd-hero__copy">
+          <div className="wrap">
+            <div className="grid pd-hero__grid">
+              <div className="pd-hero__title">
+                <p className="tech" style={{ marginBottom: 18 }}>
+                  <Link href="/projects" className="ulink">
+                    Residences
+                  </Link>{' '}
+                  / {p.locationName}
+                </p>
+                <h1 className="d-mega" data-reveal="lines">
+                  {p.title}
+                </h1>
               </div>
-
-              <div style={{ 
-                padding: '4px 10px', 
-                borderRadius: '4px', 
-                fontSize: '11px', 
-                letterSpacing: '0.05em', 
-                backgroundColor: 'rgba(255, 255, 255, 0.92)', 
-                color: '#111827',
-                fontWeight: 600,
-              }}>
-                RAJUK Permitted: <span style={{ color: '#e60023' }}>{project.rajukApprovalNo}</span>
+              <div className="pd-hero__meta">
+                <p className="t-lead" data-reveal="fade">
+                  {p.tagline}.
+                </p>
+                <div style={{ width: '100%' }}>
+                  <div className="meter" role="img" aria-label={`${p.currentConstructionProgress}% built`}>
+                    <span style={{ ['--v' as string]: p.currentConstructionProgress / 100 }} />
+                  </div>
+                  <p className="tech" style={{ marginTop: 10 }}>
+                    <span className={`status${p.status === 'ready' ? ' status--ready' : ''}`}>
+                      {STATUS_LABEL[p.status]} · {p.currentConstructionProgress}%
+                    </span>
+                  </p>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 24px', alignItems: 'center' }}>
+                  <Button onClick={() => visit.open(p.slug)}>Book a visit</Button>
+                  <ArrowLink onClick={() => setBrochure(true)}>Get the brochure</ArrowLink>
+                </div>
               </div>
             </div>
-
-            {/* Title & Tagline */}
-            <h1 style={{ 
-              fontFamily: 'var(--font-heading)', 
-              fontSize: 'clamp(32px, 5vw, 56px)', 
-              color: '#ffffff', 
-              marginBottom: '10px',
-              lineHeight: 1.15,
-              fontWeight: 700,
-            }}>
-              {project.title}
-            </h1>
-            <p style={{ 
-              fontSize: 'clamp(16px, 2.2vw, 20px)', 
-              color: '#f8fafc', 
-              fontStyle: 'italic',
-              marginBottom: '16px',
-              maxWidth: '800px',
-            }}>
-              {project.tagline}
-            </p>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#cbd5e1', fontSize: '14px', marginBottom: '28px' }}>
-              <MapPin size={16} style={{ color: '#e60023' }} />
-              <span>{project.address}</span>
-            </div>
-
-            {/* Action buttons */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
-              <button
-                onClick={() => setIsScheduleOpen(true)}
-                className="btn-red"
-                style={{ padding: '12px 24px', fontSize: '13px' }}
-              >
-                <Calendar size={16} />
-                <span>Schedule Private Viewing</span>
-              </button>
-
-              <button
-                onClick={() => setIsBrochureModalOpen(true)}
-                style={{
-                  padding: '12px 20px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255,255,255,0.4)',
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                  color: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  backdropFilter: 'blur(8px)',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <FileText size={16} />
-                <span>Download Brochure</span>
-              </button>
-
-              <a
-                href={`https://wa.me/8801700000000?text=${whatsappMessage}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  padding: '12px 20px',
-                  borderRadius: '8px',
-                  backgroundColor: '#25D366',
-                  color: '#000000',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <MessageCircle size={16} />
-                <span>WhatsApp Concierge</span>
-              </a>
-            </div>
-
+            <dl className="pd-strip">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="tech" style={{ color: 'var(--muted-d)' }}>
+                    {k}
+                  </dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* Gallery Thumbnail Selector */}
-      {project.galleryImages && project.galleryImages.length > 1 && (
-        <div style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', padding: '14px 24px' }}>
-          <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', gap: '12px', overflowX: 'auto' }}>
-            {project.galleryImages.map((img, idx) => (
-              <button
-                key={idx}
-                onClick={() => setSelectedGalleryImage(img)}
-                style={{
-                  position: 'relative',
-                  width: '96px',
-                  height: '60px',
-                  borderRadius: '6px',
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                  border: selectedGalleryImage === img ? '2px solid #e60023' : '1px solid #cbd5e1',
-                  cursor: 'pointer',
-                  opacity: selectedGalleryImage === img ? 1 : 0.65,
-                }}
-              >
-                <Image src={img} alt={`View ${idx + 1}`} fill style={{ objectFit: 'cover' }} />
+      {/* 01 — overview */}
+      <section className="sec sec--plaster" data-theme="light" data-level="01" data-level-name="Overview">
+        <div className="wrap">
+          <Datum level="01" label="Overview" />
+          <div className="grid split">
+            <div className="split__l">
+              <h2 className="d-2" data-reveal="lines">
+                {p.tagline}
+              </h2>
+              <p className="t-body" data-reveal="fade">
+                {p.description}
+              </p>
+            </div>
+            <div className="split__r">
+              <dl className="specs">
+                {[
+                  ['Address', p.address],
+                  ['Enclave', p.locationName],
+                  ['Plot', `${p.landAreaKatha.toFixed(2)} katha (${sft(p.landAreaKatha * 720)} sft)`],
+                  ['Storeys', p.buildingStoried],
+                  ['Levels above ground', String(levelsAboveGround(p.buildingStoried))],
+                  ['Homes', `${p.totalUnits}, ${p.unitsPerFloor} per floor`],
+                  ['Bedrooms', p.bedroomRange],
+                  ['Approval', p.rajukApprovalNo],
+                  ['Handover', p.expectedHandoverDate],
+                  ['Starting price', `${crore(p.startingPriceBdt)} · about ${usdFromCrore(p.startingPriceBdt)}`],
+                ].map(([k, v]) => (
+                  <div key={k} className="specs__row">
+                    <dt className="tech">{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 02 — homes */}
+      {fp ? (
+        <section className="sec sec--concrete" data-theme="light" data-level="02" data-level-name="Homes">
+          <div className="wrap">
+            <Datum level="02" label="Homes" />
+            <div className="shead">
+              <h2 className="d-1 shead__title" data-reveal="lines">
+                The homes
+              </h2>
+              <p className="t-body shead__aside mute" data-reveal="fade">
+                {p.floorplans.length > 1 ? `${p.floorplans.length} layouts.` : 'One layout.'} Ask for the full plans with the
+                brochure.
+              </p>
+            </div>
+            {p.floorplans.length > 1 ? (
+              <div className="units__tabs" role="tablist" aria-label="Layouts">
+                {p.floorplans.map((f) => (
+                  <button key={f.id} type="button" role="tab" className="chip" aria-selected={f.id === fp.id} onClick={() => setUnit(f.id)}>
+                    {f.unitTitle}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="unit" role="tabpanel">
+              <div className="unit__size">
+                <p className="tech mute">{fp.unitTitle}</p>
+                <p className="num">
+                  {sft(fp.sizeSft)} <span className="tech mute">sft</span>
+                </p>
+                <p className="tech">
+                  <span className={`status${fp.isAvailable ? '' : ' status--ready'}`}>
+                    {fp.isAvailable ? 'Available' : 'Sold out'}
+                  </span>
+                </p>
+              </div>
+              <div>
+                <div className="unit__rooms">
+                  {[
+                    ['Bedrooms', fp.bedrooms],
+                    ['Bathrooms', fp.bathrooms],
+                    ['Balconies', fp.balconies],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <span className="num">{v}</span>
+                      <span className="tech mute">{k}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="unit__meta">
+                  <p className="t-body">{fp.facing}.</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px 24px', alignItems: 'center' }}>
+                    <Button size="sm" onClick={() => setBrochure(true)}>
+                      Request this plan
+                    </Button>
+                    <ArrowLink onClick={() => visit.open(p.slug)}>See it on site</ArrowLink>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 03 — amenities + gallery */}
+      <section className="sec sec--plaster" data-theme="light" data-level="03" data-level-name="Inside">
+        <div className="wrap">
+          <Datum level="03" label="Inside" />
+          <div className="grid split">
+            <div className="split__l">
+              <h2 className="d-1" data-reveal="lines">
+                What comes with it
+              </h2>
+            </div>
+            <div className="split__r">
+              <ul className="amen">
+                {p.amenities.map((a, i) => (
+                  <li key={a.id}>
+                    <span className="tech mute">{String(i + 1).padStart(2, '0')}</span>
+                    <span>{a.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="gallery" style={{ marginTop: 'clamp(64px, 8vw, 120px)' }} data-lenis-prevent-wheel>
+            {p.galleryImages.map((src, i) => (
+              <button key={src + i} type="button" className="gallery__item" data-cursor="Open" onClick={() => setLightbox(src)} aria-label={`Open image ${i + 1}`}>
+                <Image src={src} alt="" fill sizes="(max-width: 760px) 80vw, 42vw" />
               </button>
             ))}
           </div>
         </div>
-      )}
-
-      {/* Key Metrics Ribbon */}
-      <section style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '28px 24px' }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '20px', textAlign: 'center' }}>
-            
-            <div style={{ padding: '8px' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Plot Area</div>
-              <div style={{ fontSize: '22px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700, marginTop: '2px' }}>
-                {project.landAreaKatha.toFixed(2)} Katha
-              </div>
-              <div style={{ fontSize: '12px', color: '#e60023', fontWeight: 600 }}>
-                {(project.landAreaKatha * 720).toLocaleString()} Sq Ft
-              </div>
-            </div>
-
-            <div style={{ padding: '8px', borderLeft: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Height</div>
-              <div style={{ fontSize: '22px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700, marginTop: '2px' }}>
-                {project.buildingStoried}
-              </div>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                Earthquake Zone-2
-              </div>
-            </div>
-
-            <div style={{ padding: '8px', borderLeft: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Unit Sizes</div>
-              <div style={{ fontSize: '22px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700, marginTop: '2px' }}>
-                {project.sizeRangeSft}
-              </div>
-              <div style={{ fontSize: '12px', color: '#e60023', fontWeight: 600 }}>
-                {project.bedroomRange}
-              </div>
-            </div>
-
-            <div style={{ padding: '8px', borderLeft: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Handover</div>
-              <div style={{ fontSize: '18px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700, marginTop: '4px' }}>
-                {project.expectedHandoverDate}
-              </div>
-              <div style={{ fontSize: '12px', color: '#16a34a', fontWeight: 600 }}>
-                Guaranteed Schedule
-              </div>
-            </div>
-
-            <div style={{ padding: '8px', borderLeft: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Starting Price</div>
-              <div style={{ fontSize: '22px', fontFamily: 'var(--font-heading)', color: '#e60023', fontWeight: 700, marginTop: '2px' }}>
-                ৳{project.startingPriceBdt.toFixed(2)} Cr
-              </div>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                ~${((project.startingPriceBdt * 10000000) / (120 * 1000000)).toFixed(2)}M USD
-              </div>
-            </div>
-
-          </div>
-        </div>
       </section>
 
-      {/* Main Details & Floorplan Section */}
-      <section style={{ maxWidth: '1280px', margin: '0 auto', padding: '70px 24px 100px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '48px' }}>
-          
-          {/* Left Column: Narrative, Specifications, and Live Updates */}
-          <div style={{ gridColumn: 'span 12' }} className="lg:col-span-7">
-            
-            {/* Overview Narrative */}
-            <div style={{ marginBottom: '50px' }}>
-              <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-                Architectural Vision
-              </span>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '30px', color: '#111827', marginTop: '6px', marginBottom: '18px' }}>
-                A Sanctuary of Discretion & Light
-              </h2>
-              <p style={{ color: '#4b5563', fontSize: '15px', lineHeight: 1.8, marginBottom: '16px' }}>
-                {project.description}
+      {/* 04 — progress */}
+      <section className="sec formwork" data-theme="dark" data-level="04" data-level-name="Progress">
+        <div className="wrap">
+          <Datum level="04" label="Progress" />
+          <div className="grid split">
+            <div className="split__l split__l--sticky">
+              <p className="fig__num">
+                <span>{p.currentConstructionProgress}</span>
+                <span className="fig__unit">% built</span>
               </p>
-              <p style={{ color: '#4b5563', fontSize: '15px', lineHeight: 1.8 }}>
-                Every residence within {project.title} has been sculpted with cross-ventilation corridors, expansive thermal insulated glass framing, and generous balcony verandas that offer private retreats amidst Dhaka’s vibrant energy. Structural calculations are peer-reviewed according to BNBC Zone-2 seismic safety mandates.
+              <div className="meter">
+                <span style={{ ['--v' as string]: p.currentConstructionProgress / 100 }} />
+              </div>
+              <p className="t-body mute">
+                {p.status === 'ready' ? 'Complete and ready to move in.' : `Expected handover: ${p.expectedHandoverDate}.`}
               </p>
+              <ArrowLink href="/construction-tracker">All construction updates</ArrowLink>
             </div>
-
-            {/* Master Specifications Table */}
-            <div style={{ marginBottom: '50px' }}>
-              <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-                Engineering Benchmarks
-              </span>
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: '#111827', marginTop: '6px', marginBottom: '20px' }}>
-                The Act Engineering Benchmark
-              </h3>
-
-              <div style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
-                {[
-                  {
-                    title: 'Structural Frame',
-                    detail: 'Substructure with cast-in-situ reinforced piles. High-strength 72.5 Grade Deformed Steel and 4,500+ PSI cylinder-tested concrete resisting earthquake zone-2 stresses.',
-                  },
-                  {
-                    title: 'Vertical Transportation',
-                    detail: 'High-speed European Mitsubishi / Schindler passenger lifts with emergency ARD (Automatic Rescue Device) and regenerative drive systems.',
-                  },
-                  {
-                    title: 'Standby Power Backup',
-                    detail: '100% full building power generation (Perkins/Cummins sound-attenuated generator) covering all apartment air-conditioners, refrigerators, lights, and appliances without load-shedding interruption.',
-                  },
-                  {
-                    title: 'Glazing & Acoustic Insulation',
-                    detail: 'Double-glazed thermal-break Schuco/equivalent acoustic glass windows reducing exterior city noise by up to 38dB.',
-                  },
-                  {
-                    title: 'Sanitary & Wellness Fittings',
-                    detail: 'Concealed German Hansgrohe / Grohe thermostatic mixers and Kohler premium porcelain sanitary suites.',
-                  },
-                  {
-                    title: 'Fire Safety & Water Management',
-                    detail: 'NFPA-compliant wet-riser hydrant system, heat detectors, multi-stage subterranean water filtration, and rainwater retention cells.',
-                  },
-                ].map((spec, i) => (
-                  <div 
-                    key={i} 
-                    style={{ 
-                      padding: '16px 20px', 
-                      borderBottom: i < 5 ? '1px solid #f1f5f9' : 'none',
-                      backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8fafc'
-                    }}
-                  >
-                    <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#e60023', marginBottom: '4px' }}>
-                      {spec.title}
+            <div className="split__r">
+              <ol className="timeline">
+                {p.constructionUpdates.map((u) => (
+                  <li key={u.id} className="tl">
+                    <span className="tech mute">{u.updateDate}</span>
+                    <div>
+                      <h3>{u.milestoneTitle}</h3>
+                      <p>{u.notes}</p>
                     </div>
-                    <div style={{ fontSize: '13.5px', color: '#4b5563', lineHeight: 1.6 }}>
-                      {spec.detail}
-                    </div>
-                  </div>
+                    <span className="tl__pct">{u.percentageCompleted}%</span>
+                  </li>
                 ))}
-              </div>
-            </div>
-
-            {/* Live Construction Tracker */}
-            {project.constructionUpdates && project.constructionUpdates.length > 0 && (
-              <div>
-                <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-                  Live Construction Logs
-                </span>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: '#111827', marginTop: '6px', marginBottom: '20px' }}>
-                  Progress & Material Audits
-                </h3>
-
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '24px' }}>
-                  
-                  {/* Progress bar */}
-                  <div style={{ marginBottom: '20px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <span style={{ fontSize: '13px', color: '#111827', fontWeight: 700 }}>Overall Structural Completion</span>
-                      <span style={{ fontSize: '13px', color: '#e60023', fontWeight: 700 }}>{project.currentConstructionProgress}%</span>
-                    </div>
-                    <div style={{ width: '100%', height: '8px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div style={{ width: `${project.currentConstructionProgress}%`, height: '100%', backgroundColor: '#e60023', borderRadius: '999px' }} />
-                    </div>
-                  </div>
-
-                  {/* Milestones list */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    {project.constructionUpdates.map((update) => (
-                      <div key={update.id} style={{ display: 'flex', gap: '14px', backgroundColor: '#ffffff', padding: '16px', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
-                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: '#fff0f2', color: '#e60023', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <Check size={16} />
-                        </div>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                            <h4 style={{ fontSize: '14px', color: '#111827', fontWeight: 700, margin: 0 }}>{update.milestoneTitle}</h4>
-                            <span style={{ fontSize: '11px', color: '#e60023', backgroundColor: '#fff0f2', padding: '2px 8px', borderRadius: '4px', fontWeight: 600 }}>{update.updateDate}</span>
-                          </div>
-                          <p style={{ fontSize: '13px', color: '#4b5563', lineHeight: 1.6, margin: 0 }}>{update.notes}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                </div>
-              </div>
-            )}
-
-          </div>
-
-          {/* Right Column: Interactive Floorplans */}
-          <div style={{ gridColumn: 'span 12' }} className="lg:col-span-5">
-            <div style={{ position: 'sticky', top: '100px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-              
-              {/* Floorplan Card */}
-              <div style={{ 
-                backgroundColor: '#ffffff', 
-                border: '1px solid #e2e8f0', 
-                borderRadius: '16px', 
-                padding: '24px',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.06)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                  <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: '#111827', margin: 0 }}>
-                    Floorplate & Layout
-                  </h3>
-                  <span style={{ fontSize: '11px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700 }}>
-                    CAD Blueprints
-                  </span>
-                </div>
-
-                {/* Tabs */}
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', overflowX: 'auto', paddingBottom: '4px' }}>
-                  {project.floorplans.map((fp) => (
-                    <button
-                      key={fp.id}
-                      onClick={() => setActiveFloorplanId(fp.id)}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        border: activeFloorplanId === fp.id ? '1px solid #e60023' : '1px solid #cbd5e1',
-                        backgroundColor: activeFloorplanId === fp.id ? '#e60023' : '#f8fafc',
-                        color: activeFloorplanId === fp.id ? '#ffffff' : '#475569',
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {fp.unitTitle.split('(')[0]}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Active Floorplan Preview */}
-                {activeFloorplan && (
-                  <div>
-                    <div style={{ 
-                      position: 'relative', 
-                      height: '220px', 
-                      width: '100%', 
-                      borderRadius: '10px', 
-                      overflow: 'hidden', 
-                      marginBottom: '18px',
-                      border: '1px solid #e5e7eb',
-                      backgroundColor: '#f8fafc',
-                    }}>
-                      <Image
-                        src={activeFloorplan.planImageUrl}
-                        alt={activeFloorplan.unitTitle}
-                        fill
-                        style={{ objectFit: 'contain' }}
-                      />
-                      <div style={{ position: 'absolute', bottom: '10px', right: '10px', padding: '3px 8px', backgroundColor: '#111827', color: '#fff', fontSize: '10px', borderRadius: '4px', fontWeight: 600 }}>
-                        Architectural Schematic
-                      </div>
-                    </div>
-
-                    <h4 style={{ fontSize: '16px', color: '#111827', fontWeight: 700, marginBottom: '12px' }}>
-                      {activeFloorplan.unitTitle}
-                    </h4>
-
-                    {/* Metric pills */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '20px' }}>
-                      <div style={{ padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Total Area</div>
-                        <div style={{ fontSize: '15px', color: '#111827', fontWeight: 700 }}>{activeFloorplan.sizeSft.toLocaleString()} sft</div>
-                      </div>
-                      <div style={{ padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Bed & Bath</div>
-                        <div style={{ fontSize: '15px', color: '#111827', fontWeight: 700 }}>{activeFloorplan.bedrooms} Beds • {activeFloorplan.bathrooms} Baths</div>
-                      </div>
-                      <div style={{ padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Verandas</div>
-                        <div style={{ fontSize: '15px', color: '#111827', fontWeight: 700 }}>{activeFloorplan.balconies} Balconies</div>
-                      </div>
-                      <div style={{ padding: '10px', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <div style={{ fontSize: '11px', color: '#6b7280' }}>Orientation</div>
-                        <div style={{ fontSize: '12px', color: '#e60023', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeFloorplan.facing}</div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => setIsBrochureModalOpen(true)}
-                      className="btn-outline-red"
-                      style={{ width: '100%', padding: '11px', fontSize: '13px' }}
-                    >
-                      Request High-Res Technical Blueprint
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Private Viewing Callout Card */}
-              <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '24px' }}>
-                <h4 style={{ fontFamily: 'var(--font-heading)', fontSize: '17px', color: '#111827', marginBottom: '8px' }}>
-                  Private Concierge Hotline
-                </h4>
-                <p style={{ fontSize: '13px', color: '#6b7280', lineHeight: 1.6, marginBottom: '20px' }}>
-                  Our sales advisors are available 7 days a week to arrange confidential private viewings or discuss bespoke interior layouts.
-                </p>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <a
-                    href="tel:16760"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      padding: '12px',
-                      backgroundColor: '#fff0f2',
-                      border: '1px solid #fecdd3',
-                      borderRadius: '8px',
-                      color: '#e60023',
-                      fontWeight: 700,
-                      fontSize: '13px',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    <PhoneCall size={16} />
-                    <span>Dial 16760 (Dhaka Direct)</span>
-                  </a>
-
-                  <button
-                    onClick={() => setIsScheduleOpen(true)}
-                    className="btn-red"
-                    style={{ padding: '12px', fontSize: '13px', width: '100%' }}
-                  >
-                    Reserve Private Consultation
-                  </button>
-                </div>
-              </div>
-
+              </ol>
             </div>
           </div>
-
         </div>
       </section>
 
-      {/* Brochure Download Modal */}
-      {isBrochureModalOpen && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 100,
-          backgroundColor: 'rgba(15, 23, 42, 0.65)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px',
-        }}>
-          <div style={{
-            backgroundColor: '#ffffff',
-            border: '1px solid #e2e8f0',
-            borderRadius: '16px',
-            maxWidth: '460px',
-            width: '100%',
-            padding: '32px',
-            position: 'relative',
-          }}>
-            <button
-              onClick={() => {
-                setIsBrochureModalOpen(false);
-                setBrochureSuccess(false);
-              }}
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                background: '#f1f5f9',
-                border: 'none',
-                color: '#64748b',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                cursor: 'pointer',
-              }}
-            >
-              ✕
-            </button>
-
-            {brochureSuccess ? (
-              <div style={{ textAlign: 'center', padding: '20px 0' }}>
-                <CheckCircle2 size={48} style={{ color: '#e60023', margin: '0 auto 16px' }} />
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', color: '#111827', marginBottom: '8px' }}>
-                  Brochure Unlocked
-                </h3>
-                <p style={{ color: '#4b5563', fontSize: '14px', lineHeight: 1.6 }}>
-                  Thank you! The architectural dossier for <strong>{project.title}</strong> has been opened in your browser.
-                </p>
-              </div>
-            ) : (
-              <div>
-                <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', color: '#111827', marginBottom: '8px' }}>
-                  Download Architectural Dossier
-                </h3>
-                <p style={{ color: '#6b7280', fontSize: '13px', lineHeight: 1.6, marginBottom: '20px' }}>
-                  Enter your contact details to instantly receive the complete floorplan blueprint, technical specifications, and investment brochure for <strong>{project.title}</strong>.
-                </p>
-
-                <form onSubmit={handleBrochureSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>Email Address</label>
-                    <input
-                      type="email"
-                      required
-                      placeholder="yourname@domain.com"
-                      value={brochureEmail}
-                      onChange={(e) => setBrochureEmail(e.target.value)}
-                      style={{
-                        width: '100%',
-                        backgroundColor: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        borderRadius: '6px',
-                        padding: '10px 14px',
-                        color: '#111827',
-                        fontSize: '13px',
-                        outline: 'none',
-                      }}
-                    />
+      {/* 05 — location */}
+      <section className="sec sec--plaster" data-theme="light" data-level="05" data-level-name="Location">
+        <div className="wrap">
+          <Datum level="05" label="Location" />
+          <div className="grid split">
+            <div className="split__l">
+              <h2 className="d-1" data-reveal="lines">
+                {loc?.name ?? p.locationName}
+              </h2>
+              <p className="t-body mute" data-reveal="fade">
+                {loc?.description}
+              </p>
+            </div>
+            <div className="split__r">
+              <dl className="specs">
+                <div className="specs__row">
+                  <dt className="tech">Address</dt>
+                  <dd>{p.address}</dd>
+                </div>
+                {loc ? (
+                  <div className="specs__row">
+                    <dt className="tech">Coordinates</dt>
+                    <dd>
+                      {loc.latitude.toFixed(4)}° N, {loc.longitude.toFixed(4)}° E
+                    </dd>
                   </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>WhatsApp / Phone Number</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="+880 17... or overseas number"
-                      value={brochurePhone}
-                      onChange={(e) => setBrochurePhone(e.target.value)}
-                      style={{
-                        width: '100%',
-                        backgroundColor: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        borderRadius: '6px',
-                        padding: '10px 14px',
-                        color: '#111827',
-                        fontSize: '13px',
-                        outline: 'none',
-                      }}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="btn-red"
-                    style={{ padding: '12px', fontSize: '13px', marginTop: '6px' }}
-                  >
-                    Unlock & Download PDF
-                  </button>
-                </form>
-              </div>
-            )}
+                ) : null}
+              </dl>
+              {loc ? (
+                <div style={{ marginTop: 28 }}>
+                  <ArrowLink href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}`} target="_blank" rel="noopener noreferrer">
+                    Open in Google Maps
+                  </ArrowLink>
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
-      )}
+      </section>
 
-      {/* Viewing Scheduler Modal */}
-      <ScheduleModal
-        isOpen={isScheduleOpen}
-        onClose={() => setIsScheduleOpen(false)}
-        initialProject={project.title}
+      {/* R — next building */}
+      <Link href={`/projects/${next.slug}`} className="next" data-theme="dark" data-cursor="Next">
+        <span className="next__img">
+          <Image src={next.heroImage} alt="" fill sizes="100vw" />
+        </span>
+        <span className="wrap next__copy" style={{ display: 'block' }}>
+          <span className="tech" style={{ display: 'block', marginBottom: 18 }}>
+            Next building · {next.locationName}
+          </span>
+          <span className="d-mega" style={{ display: 'block' }}>
+            {next.title}
+          </span>
+        </span>
+      </Link>
+
+      {lightbox ? (
+        <div className="lightbox" role="dialog" aria-modal="true" aria-label="Image" onClick={() => setLightbox(null)}>
+          <div className="lightbox__img">
+            <Image src={lightbox} alt="" fill sizes="100vw" />
+          </div>
+          <button type="button" className="modal__close" style={{ color: 'var(--plaster)', borderColor: 'var(--line-d-strong)' }} aria-label="Close" onClick={() => setLightbox(null)}>
+            <X strokeWidth={1.25} />
+          </button>
+        </div>
+      ) : null}
+
+      <div className={`modal${brochure ? ' is-open' : ''}`} aria-hidden={!brochure} onClick={(e) => e.target === e.currentTarget && setBrochure(false)} data-lenis-prevent>
+        <div className="modal__panel" role="dialog" aria-modal="true" aria-labelledby="brochure-title" data-theme="light">
+          <button type="button" className="modal__close" onClick={() => setBrochure(false)} aria-label="Close" tabIndex={brochure ? 0 : -1}>
+            <X strokeWidth={1.25} />
+          </button>
+          <div className="modal__head">
+            <p className="tech mute">{p.title}</p>
+            <h2 id="brochure-title" className="d-2">
+              Get the brochure
+            </h2>
+            <p className="t-body mute">Floor plans, specifications and the payment schedule. We send it on WhatsApp or email.</p>
+          </div>
+          {brochure ? <BrochureForm project={p} /> : null}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function BrochureForm({ project }: { project: Project }) {
+  const form = useInquiry((f) => {
+    const v = (k: string) => String(f.get(k) ?? '').trim()
+    const errors: Record<string, string> = {}
+    if (v('fullName').length < 2) errors.fullName = 'Enter your name'
+    if (!validPhone(v('phone'))) errors.phone = 'Enter a phone or WhatsApp number'
+    return {
+      errors,
+      payload: {
+        inquiryType: 'brochure_download',
+        fullName: v('fullName'),
+        phone: v('phone'),
+        email: v('email'),
+        projectId: project.slug,
+        message: lines({ Brochure: project.title }),
+      },
+    }
+  })
+
+  if (form.status.s === 'done')
+    return (
+      <FormDone
+        title="On its way."
+        body="We will send the brochure within a working day."
+        reference={form.status.ref}
+        onAgain={form.reset}
+        againLabel="Send another"
       />
-    </div>
-  );
+    )
+
+  return (
+    <form className="form" noValidate onSubmit={form.onSubmit}>
+      <Field id="br-name" label="Name" error={form.errors.fullName}>
+        <input id="br-name" name="fullName" className="field__input" autoComplete="name" placeholder="Your name" aria-invalid={!!form.errors.fullName} />
+      </Field>
+      <Field id="br-phone" label="Phone or WhatsApp" error={form.errors.phone}>
+        <input id="br-phone" name="phone" type="tel" inputMode="tel" className="field__input" autoComplete="tel" placeholder="01XXX-XXXXXX" aria-invalid={!!form.errors.phone} />
+      </Field>
+      <Field id="br-email" label="Email, optional" full>
+        <input id="br-email" name="email" type="email" className="field__input" autoComplete="email" placeholder="you@example.com" />
+      </Field>
+      <FormFoot status={form.status} label="Send me the brochure" />
+    </form>
+  )
 }

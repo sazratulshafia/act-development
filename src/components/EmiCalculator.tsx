@@ -1,243 +1,153 @@
-'use client';
+'use client'
 
-import { useState, useMemo } from 'react';
-import { Calculator, Banknote, ShieldCheck, HelpCircle } from 'lucide-react';
+import { useMemo, useState } from 'react'
 
-export default function EmiCalculator() {
-  const [propertyPriceCrore, setPropertyPriceCrore] = useState<number>(5.0); // 5 Crore BDT default
-  const [downPaymentPercent, setDownPaymentPercent] = useState<number>(30); // 30% down payment
-  const [interestRate, setInterestRate] = useState<number>(10.5); // 10.5% standard BD home loan rate
-  const [tenureYears, setTenureYears] = useState<number>(15); // 15 years
+import { bdt } from '@/lib/format'
 
-  // Calculations
-  const propertyPriceBdt = propertyPriceCrore * 10000000;
-  const downPaymentBdt = (propertyPriceBdt * downPaymentPercent) / 100;
-  const loanAmountBdt = propertyPriceBdt - downPaymentBdt;
+const TENURES = [5, 10, 15, 20, 25]
 
-  const monthlyEmi = useMemo(() => {
-    const monthlyRate = interestRate / 12 / 100;
-    const totalMonths = tenureYears * 12;
-    if (loanAmountBdt <= 0 || monthlyRate <= 0) return 0;
+/** Standard reducing-balance EMI. */
+export function emi(principal: number, annualRatePct: number, years: number) {
+  const r = annualRatePct / 12 / 100
+  const n = years * 12
+  if (principal <= 0 || n <= 0) return 0
+  if (r === 0) return principal / n
+  const f = Math.pow(1 + r, n)
+  return (principal * r * f) / (f - 1)
+}
 
-    const emi = 
-      (loanAmountBdt * monthlyRate * Math.pow(1 + monthlyRate, totalMonths)) / 
-      (Math.pow(1 + monthlyRate, totalMonths) - 1);
+function Slider({
+  id,
+  label,
+  value,
+  display,
+  min,
+  max,
+  step,
+  ticks,
+  onChange,
+}: {
+  id: string
+  label: string
+  value: number
+  display: string
+  min: number
+  max: number
+  step: number
+  ticks: [string, string]
+  onChange: (v: number) => void
+}) {
+  return (
+    <div className="emi__field">
+      <div className="emi__label">
+        <label className="tech" htmlFor={id}>
+          {label}
+        </label>
+        <span className="emi__val">{display}</span>
+      </div>
+      <input
+        id={id}
+        className="range"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ ['--pct' as string]: `${((value - min) / (max - min)) * 100}%` }}
+        aria-valuetext={display}
+      />
+      <div className="emi__ticks tech">
+        <span>{ticks[0]}</span>
+        <span>{ticks[1]}</span>
+      </div>
+    </div>
+  )
+}
 
-    return Math.round(emi);
-  }, [loanAmountBdt, interestRate, tenureYears]);
+export function EmiCalculator() {
+  const [price, setPrice] = useState(5) // crore
+  const [down, setDown] = useState(30) // %
+  const [rate, setRate] = useState(10.5) // % a year
+  const [years, setYears] = useState(15)
 
-  const totalPayment = monthlyEmi * tenureYears * 12;
-  const totalInterest = Math.max(0, totalPayment - loanAmountBdt);
-
-  const formatBdt = (amount: number) => {
-    return new Intl.NumberFormat('en-BD', {
-      style: 'currency',
-      currency: 'BDT',
-      maximumFractionDigits: 0,
-    }).format(amount).replace('BDT', '৳');
-  };
+  const r = useMemo(() => {
+    const total = price * 1e7
+    const loan = total * (1 - down / 100)
+    const monthly = emi(loan, rate, years)
+    const repaid = monthly * years * 12
+    return { total, loan, monthly, repaid, interest: Math.max(0, repaid - loan), downAmt: total - loan }
+  }, [price, down, rate, years])
 
   return (
-    <div style={{
-      backgroundColor: '#ffffff',
-      border: '1px solid #e2e8f0',
-      borderRadius: '20px',
-      padding: '36px',
-      maxWidth: '860px',
-      margin: '0 auto',
-      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.06)'
-    }}>
-      
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '28px', borderBottom: '1px solid #e9ecef', paddingBottom: '16px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fff0f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#e60023' }}>
-            <Calculator size={22} />
+    <div className="emi__tool">
+      <div className="emi__inputs">
+        <Slider
+          id="emi-price"
+          label="Price of the home"
+          value={price}
+          display={`৳${price.toFixed(2)} Cr`}
+          min={2.5}
+          max={25}
+          step={0.25}
+          ticks={['৳2.5 Cr', '৳25 Cr']}
+          onChange={setPrice}
+        />
+        <Slider
+          id="emi-down"
+          label={`Down payment · ${down}%`}
+          value={down}
+          display={bdt(r.downAmt)}
+          min={20}
+          max={60}
+          step={5}
+          ticks={['20%', '60%']}
+          onChange={setDown}
+        />
+        <Slider
+          id="emi-rate"
+          label="Interest a year"
+          value={rate}
+          display={`${rate.toFixed(2)}%`}
+          min={7}
+          max={16}
+          step={0.25}
+          ticks={['7%', '16%']}
+          onChange={setRate}
+        />
+        <fieldset className="emi__field" style={{ border: 0, margin: 0, padding: 0 }}>
+          <legend className="tech" style={{ marginBottom: 12 }}>
+            Loan term
+          </legend>
+          <div className="chips">
+            {TENURES.map((t) => (
+              <button key={t} type="button" className="chip" aria-pressed={years === t} onClick={() => setYears(t)}>
+                {t} years
+              </button>
+            ))}
           </div>
-          <div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '20px', color: '#111827', margin: 0 }}>
-              Monthly EMI Estimator
-            </h3>
-            <p style={{ fontSize: '13px', color: '#6b7280', margin: '2px 0 0' }}>
-              Calibrated for IDLC, BRAC Bank, DBH & leading Bangladeshi housing financiers.
-            </p>
-          </div>
-        </div>
-        <span style={{
-          backgroundColor: '#f1f5f9',
-          color: '#475569',
-          fontSize: '11px',
-          fontWeight: 700,
-          padding: '4px 10px',
-          borderRadius: '4px',
-          textTransform: 'uppercase',
-          letterSpacing: '0.05em'
-        }}>
-          Max 70% Financing
-        </span>
+        </fieldset>
       </div>
 
-      {/* Grid Inputs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '28px' }}>
-        
-        {/* Left Side: Inputs */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          
-          {/* Property Price Slider */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <label style={{ fontSize: '13px', color: '#4b5563', fontWeight: 600 }}>Property Valuation (BDT)</label>
-              <span style={{ fontSize: '15px', color: '#e60023', fontWeight: 700 }}>
-                ৳{propertyPriceCrore.toFixed(2)} Crore
-              </span>
-            </div>
-            <input 
-              type="range" 
-              min="2.5" 
-              max="25.0" 
-              step="0.25"
-              value={propertyPriceCrore}
-              onChange={(e) => setPropertyPriceCrore(parseFloat(e.target.value))}
-              style={{ width: '100%', accentColor: '#e60023', cursor: 'pointer' }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#9ca3af', marginTop: '4px' }}>
-              <span>৳2.5 Cr</span>
-              <span>৳12.5 Cr</span>
-              <span>৳25.0 Cr</span>
-            </div>
+      <div className="emi__out" aria-live="polite">
+        <p className="tech mute">Each month</p>
+        <p className="emi__big">{bdt(r.monthly)}</p>
+        <dl className="specs">
+          <div className="specs__row">
+            <dt className="tech">Loan</dt>
+            <dd>{bdt(r.loan)}</dd>
           </div>
-
-          {/* Down Payment Slider */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <label style={{ fontSize: '13px', color: '#4b5563', fontWeight: 600 }}>Down Payment ({downPaymentPercent}%)</label>
-              <span style={{ fontSize: '14px', color: '#111827', fontWeight: 600 }}>
-                {formatBdt(downPaymentBdt)}
-              </span>
-            </div>
-            <input 
-              type="range" 
-              min="20" 
-              max="60" 
-              step="5"
-              value={downPaymentPercent}
-              onChange={(e) => setDownPaymentPercent(parseInt(e.target.value))}
-              style={{ width: '100%', accentColor: '#e60023', cursor: 'pointer' }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#9ca3af', marginTop: '4px' }}>
-              <span>20% (Min)</span>
-              <span>40%</span>
-              <span>60%</span>
-            </div>
+          <div className="specs__row">
+            <dt className="tech">Interest</dt>
+            <dd>{bdt(r.interest)}</dd>
           </div>
-
-          {/* Interest Rate & Tenure */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '13px', color: '#4b5563', fontWeight: 600, marginBottom: '6px' }}>Interest Rate (%)</label>
-              <input 
-                type="number" 
-                step="0.1" 
-                min="7.0" 
-                max="16.0"
-                value={interestRate}
-                onChange={(e) => setInterestRate(parseFloat(e.target.value) || 0)}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#111827',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  outline: 'none',
-                }}
-              />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '13px', color: '#4b5563', fontWeight: 600, marginBottom: '6px' }}>Loan Tenure (Years)</label>
-              <select 
-                value={tenureYears}
-                onChange={(e) => setTenureYears(parseInt(e.target.value))}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#111827',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  outline: 'none',
-                }}
-              >
-                <option value="5">5 Years</option>
-                <option value="10">10 Years</option>
-                <option value="15">15 Years</option>
-                <option value="20">20 Years</option>
-                <option value="25">25 Years</option>
-              </select>
-            </div>
+          <div className="specs__row">
+            <dt className="tech">Repaid in total</dt>
+            <dd>{bdt(r.repaid)}</dd>
           </div>
-
-        </div>
-
-        {/* Right Side: Estimated EMI Output Card */}
-        <div style={{
-          backgroundColor: '#fff0f2',
-          border: '1px solid #fecdd3',
-          borderRadius: '16px',
-          padding: '28px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-        }}>
-          <div>
-            <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700 }}>
-              Estimated Monthly Installment
-            </span>
-            <div style={{ 
-              fontFamily: 'var(--font-heading)', 
-              fontSize: 'clamp(28px, 4vw, 38px)', 
-              color: '#e60023', 
-              fontWeight: 700, 
-              margin: '8px 0 16px' 
-            }}>
-              {formatBdt(monthlyEmi)}
-              <span style={{ fontSize: '14px', color: '#6b7280', fontWeight: 500 }}> / month</span>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid #fed7aa', paddingTop: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <span style={{ color: '#4b5563' }}>Principal Loan:</span>
-                <span style={{ color: '#111827', fontWeight: 600 }}>{formatBdt(loanAmountBdt)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <span style={{ color: '#4b5563' }}>Estimated Total Interest:</span>
-                <span style={{ color: '#111827', fontWeight: 600 }}>{formatBdt(totalInterest)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                <span style={{ color: '#4b5563' }}>Total Repayment:</span>
-                <span style={{ color: '#111827', fontWeight: 700 }}>{formatBdt(totalPayment)}</span>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ marginTop: '24px' }}>
-            <a 
-              href="tel:16760" 
-              className="btn-red"
-              style={{ width: '100%', padding: '12px', fontSize: '13px', textDecoration: 'none' }}
-            >
-              <span>Apply for Bank Pre-Approval (16760)</span>
-            </a>
-          </div>
-
-        </div>
-
+        </dl>
+        <p className="t-small mute">An estimate. Your bank sets the final rate and how much it will lend, usually up to 70%.</p>
       </div>
-
     </div>
-  );
+  )
 }

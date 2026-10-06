@@ -1,0 +1,52 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ACT Development — production stack on the Empire VPS (/opt/act). No Coolify:
+# plain Docker Compose, routed by the existing Traefik (deploy/act.yaml).
+# Secrets live only in /opt/act/act.env on the server (mode 600).
+#   docker compose -p act --env-file /opt/act/act.env -f deploy/docker-compose.prod.yml up -d --build
+# ─────────────────────────────────────────────────────────────────────────────
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: act-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: act_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in /opt/act/act.env}
+      POSTGRES_DB: act_development
+      TZ: Asia/Dhaka
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ../docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro # creates the leads table on first boot
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U act_user -d act_development']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  web:
+    build:
+      context: ..
+      target: runner
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:?set in /opt/act/act.env}
+        NEXT_PUBLIC_NOINDEX: ${NEXT_PUBLIC_NOINDEX:-0}
+    image: act-web:latest
+    container_name: act-web
+    restart: unless-stopped
+    env_file: /opt/act/act.env
+    networks:
+      - internal
+      - proxy # Traefik → http://act-web:3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  internal: {}
+  proxy:
+    external: true
+    name: coolify
+
+volumes:
+  db:

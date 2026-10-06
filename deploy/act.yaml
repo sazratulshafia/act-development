@@ -1,0 +1,59 @@
+# Traefik dynamic config → /data/coolify/proxy/dynamic/act.yaml on the VPS (copied by server.sh)
+# actdev.com.bd is the site; www → apex (301); act.legacyscript.co stays as a noindex preview.
+http:
+  routers:
+    act-http:
+      entryPoints:
+        - http
+      middlewares:
+        - redirect-to-https
+      rule: "Host(`actdev.com.bd`) || Host(`www.actdev.com.bd`) || Host(`act.legacyscript.co`)"
+      service: act
+      priority: 200
+    act-https:
+      entryPoints:
+        - https
+      middlewares:
+        - gzip
+      rule: "Host(`actdev.com.bd`)"
+      service: act
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+    act-www-https:
+      entryPoints:
+        - https
+      middlewares:
+        - act-www-to-apex
+      rule: "Host(`www.actdev.com.bd`)"
+      service: act
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+    act-preview-https:
+      entryPoints:
+        - https
+      middlewares:
+        - act-noindex
+        - gzip
+      rule: "Host(`act.legacyscript.co`)"
+      service: act
+      tls:
+        certResolver: letsencrypt
+      priority: 200
+  middlewares:
+    act-www-to-apex:
+      redirectRegex:
+        regex: "^https?://www\\.actdev\\.com\\.bd/(.*)"
+        replacement: "https://actdev.com.bd/${1}"
+        permanent: true
+    act-noindex:
+      headers:
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+  services:
+    act:
+      loadBalancer:
+        servers:
+          - url: "http://act-web:3000"
+        passHostHeader: true

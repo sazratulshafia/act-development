@@ -1,262 +1,109 @@
-import React from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
-import { 
-  Building2, 
-  ShieldCheck, 
-  Award, 
-  Compass, 
-  Sparkles, 
-  CheckCircle2, 
-  Layers, 
-  Leaf, 
-  Clock, 
-  PhoneCall,
-  ArrowRight
-} from 'lucide-react';
+import type { Metadata } from 'next'
 
-export const metadata = {
-  title: 'About Act Development | Bangladesh Premier Luxury Real Estate',
-  description: 'Act Development is Dhaka’s bespoke luxury real estate developer, engineering monuments of discretion and structural permanence across Gulshan, Baridhara, and Uttara.',
-};
+import { PageHero } from '@/components/PageHero'
+import { Button, Datum } from '@/components/ui'
+import { PROJECTS_DATA } from '@/data/mockData'
+import { SITE } from '@/lib/site'
+
+export const metadata: Metadata = {
+  title: 'About',
+  description:
+    'ACT Development builds a few homes at a time in Dhaka, with its own engineers on site from the first pile to handover.',
+  alternates: { canonical: '/about' },
+}
+
+const PRINCIPLES = [
+  {
+    title: 'Designed for the fault line',
+    body: 'Every frame is designed to the seismic requirements of the Bangladesh National Building Code and checked by an independent structural engineer.',
+  },
+  {
+    title: 'Nothing structural subcontracted',
+    body: 'Our own site engineers supervise every pour, every column and every slab. The people who build it answer for it.',
+  },
+  {
+    title: 'Dates in the contract',
+    body: 'Buyer and landowner agreements carry a handover date and a penalty if we miss it.',
+  },
+  {
+    title: 'Cheaper to live in',
+    body: 'Rainwater harvesting, planted roofs that keep the top floor cool, and air-conditioning sized for the rooms it serves.',
+  },
+]
 
 export default function AboutPage() {
+  const homes = PROJECTS_DATA.reduce((n, p) => n + p.totalUnits, 0)
   return (
-    <div style={{ backgroundColor: '#ffffff', minHeight: '100vh', paddingTop: '100px' }}>
-      
-      {/* Hero Section */}
-      <section style={{ backgroundColor: '#f8fafc', padding: '60px 24px 70px', borderBottom: '1px solid #e2e8f0' }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto', textAlign: 'center' }}>
-          
-          <div style={{ 
-            display: 'inline-flex', 
-            alignItems: 'center', 
-            gap: '8px', 
-            padding: '6px 16px', 
-            backgroundColor: '#fff0f2', 
-            border: '1px solid #fecdd3', 
-            borderRadius: '999px',
-            marginBottom: '18px'
-          }}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#e60023' }} />
-            <span style={{ fontSize: '12px', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#e60023', fontWeight: 700 }}>
-              The Act Heritage & Vision
-            </span>
-          </div>
+    <>
+      <PageHero
+        label="About"
+        title={SITE.tagline}
+        lead="ACT Development builds homes in Dhaka. A few buildings at a time, so the same engineers stay with each one from the first pile to the keys."
+        image="/images/projects/act-heights-elevation.jpg"
+        alt="Front elevation of ACT's Uttara building, a render"
+      />
 
-          <h1 style={{ 
-            fontFamily: 'var(--font-heading)', 
-            fontSize: 'clamp(32px, 5vw, 54px)', 
-            color: '#111827', 
-            marginBottom: '18px',
-            fontWeight: 700,
-            lineHeight: 1.15
-          }}>
-            The Pursuit of Discretion, Integrity & <br />
-            <span style={{ color: '#e60023', fontStyle: 'italic' }}>
-              Architectural Permanence
-            </span>
-          </h1>
-
-          <p style={{ 
-            maxWidth: '740px', 
-            margin: '0 auto', 
-            color: '#4b5563', 
-            fontSize: '16px', 
-            lineHeight: 1.8 
-          }}>
-            Act Development was founded on a singular premise: that true luxury in Dhaka is not mere cosmetic ornamentation, but the harmony of rigorous structural engineering, mindful environmental design, and absolute institutional integrity.
-          </p>
-        </div>
-      </section>
-
-      {/* Corporate Philosophy Narrative */}
-      <section style={{ padding: '80px 24px', maxWidth: '1280px', margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '48px', alignItems: 'center' }}>
-          
-          <div style={{ gridColumn: 'span 12' }} className="lg:col-span-6">
-            <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-              Our Foundation
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', color: '#111827', marginTop: '6px', marginBottom: '20px' }}>
-              Redefining Dhaka’s Skyline Through Craftsmanship
-            </h2>
-            <p style={{ color: '#4b5563', fontSize: '15px', lineHeight: 1.8, marginBottom: '16px' }}>
-              In an era of rapid commoditization, Act Development curates a boutique portfolio of signature residential landmarks. We intentionally limit our active project count each year to ensure that our executive directors, chief structural engineers, and master craftsmen remain intimately involved with every foundation pour.
-            </p>
-            <p style={{ color: '#4b5563', fontSize: '15px', lineHeight: 1.8, marginBottom: '24px' }}>
-              From the quiet lakeside boulevards of Baridhara Diplomatic Zone to the prime avenues of Gulshan 2 and Uttara, our residences feature expansive single-unit floor plates, acoustically insulated double-glazed envelopes, and earthquake-resistant BNBC Zone-2 structural framing.
-            </p>
-
-            <div style={{ display: 'flex', gap: '24px', paddingTop: '20px', borderTop: '1px solid #e5e7eb' }}>
-              <div>
-                <div style={{ fontSize: '26px', fontFamily: 'var(--font-heading)', color: '#e60023', fontWeight: 700 }}>100%</div>
-                <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>RAJUK Clearances</div>
-              </div>
-              <div style={{ width: '1px', backgroundColor: '#e5e7eb' }} />
-              <div>
-                <div style={{ fontSize: '26px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700 }}>10-Yr</div>
-                <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Structural Guarantee</div>
-              </div>
-              <div style={{ width: '1px', backgroundColor: '#e5e7eb' }} />
-              <div>
-                <div style={{ fontSize: '26px', fontFamily: 'var(--font-heading)', color: '#e60023', fontWeight: 700 }}>REHAB</div>
-                <div style={{ fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 600 }}>Member Developer</div>
-              </div>
+      <section className="sec sec--plaster" data-theme="light" data-level="01" data-level-name="Our way">
+        <div className="wrap">
+          <Datum level="01" label="Our way" />
+          <div className="grid split">
+            <div className="split__l">
+              <h2 className="d-1" data-reveal="lines">
+                Fewer buildings, built closer
+              </h2>
             </div>
-          </div>
-
-          <div style={{ gridColumn: 'span 12' }} className="lg:col-span-6">
-            <div style={{ position: 'relative', height: '460px', borderRadius: '20px', overflow: 'hidden', border: '1px solid #e5e7eb', boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}>
-              <Image
-                src="/images/projects/act-sovereign.jpg"
-                alt="Act Sovereign Baridhara"
-                fill
-                style={{ objectFit: 'cover' }}
-              />
-              <div style={{ position: 'absolute', bottom: '20px', left: '20px', right: '20px', backgroundColor: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)', padding: '16px 20px', borderRadius: '10px' }}>
-                <div style={{ fontSize: '11px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.1em', fontWeight: 700 }}>Completed Masterpiece</div>
-                <div style={{ fontSize: '17px', fontFamily: 'var(--font-heading)', color: '#111827', fontWeight: 700 }}>Act Sovereign • Baridhara Diplomatic Zone</div>
-              </div>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* 4 Pillars of Integrity */}
-      <section style={{ backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0', padding: '80px 24px' }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-          
-          <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-            <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-              The Act Distinction
-            </span>
-            <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', color: '#111827', marginTop: '6px' }}>
-              Four Pillars of Uncompromising Standards
-            </h2>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '24px' }}>
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'BNBC Zone-2 Seismic Mandate',
-                desc: 'All structural designs are vetted by leading structural engineering professors and modeled against peak ground acceleration (PGA) seismic simulations.',
-              },
-              {
-                icon: Layers,
-                title: 'Zero Contractor Sub-Letting',
-                desc: 'We never outsource the structural superstructure to 3rd-party labour brokers. All pouring, shuttering, and reinforcement is supervised by our full-time site engineers.',
-              },
-              {
-                icon: Clock,
-                title: 'Contractual Punctuality',
-                desc: 'Our joint-venture agreements and buyer deeds incorporate legally binding delay compensation clauses. Timeliness is a matter of corporate honour.',
-              },
-              {
-                icon: Leaf,
-                title: 'Eco-Mindful Architecture',
-                desc: 'Rainwater retention tanks, thermal heat-reflective rooftop gardens, and high-efficiency VRF HVAC ducting reduce energy bills by up to 25%.',
-              },
-            ].map((p, i) => {
-              const Icon = p.icon;
-              return (
-                <div
-                  key={i}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '16px',
-                    padding: '30px 24px',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-                  }}
-                >
-                  <div style={{ 
-                    width: '46px', 
-                    height: '46px', 
-                    borderRadius: '10px', 
-                    backgroundColor: '#fff0f2', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    color: '#e60023',
-                    marginBottom: '18px'
-                  }}>
-                    <Icon size={22} />
-                  </div>
-                  <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: '#111827', marginBottom: '10px' }}>
-                    {p.title}
-                  </h3>
-                  <p style={{ color: '#4b5563', fontSize: '14px', lineHeight: 1.7, margin: 0 }}>
-                    {p.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-      </section>
-
-      {/* Corporate Leadership Team */}
-      <section style={{ padding: '80px 24px 100px', maxWidth: '1280px', margin: '0 auto' }}>
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <span style={{ fontSize: '12px', color: '#e60023', textTransform: 'uppercase', letterSpacing: '0.12em', fontWeight: 700 }}>
-            Leadership & Governance
-          </span>
-          <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', color: '#111827', marginTop: '6px' }}>
-            Custodians of Quality
-          </h2>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '28px' }}>
-          {[
-            {
-              name: 'K. M. Ashraful Islam',
-              role: 'Managing Director & Founder',
-              bio: 'With over two decades of experience in real estate and infrastructure development across Bangladesh, guiding Act’s strategic commitment to uncompromised craftsmanship.',
-            },
-            {
-              name: 'Engr. Syed Tanvir Ahmed, PEng.',
-              role: 'Chief Structural Consultant',
-              bio: 'Former BUET structural faculty consultant specializing in high-rise seismic wind analysis and BNBC Zone-2 foundation dynamics.',
-            },
-            {
-              name: 'Ar. Nusrat Jahan Chowdhury',
-              role: 'Principal Architect & Space Planner',
-              bio: 'Award-winning architect recognized for bioclimatic residential facades, natural microclimate circulation, and understated Scandinavian-tropical minimalism.',
-            },
-            {
-              name: 'Mahbubul Alam',
-              role: 'Director, Landowner Relations & Legal',
-              bio: 'Specialist in Dhaka cadastral laws, RAJUK FAR optimization studies, and equitable Joint Venture structuring with generational land-owning families.',
-            },
-          ].map((leader, idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #e5e7eb',
-                borderRadius: '16px',
-                padding: '28px 24px',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-              }}
-            >
-              <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '18px', color: '#111827', marginBottom: '4px' }}>
-                {leader.name}
-              </h3>
-              <div style={{ fontSize: '12px', color: '#e60023', fontWeight: 700, marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {leader.role}
-              </div>
-              <p style={{ color: '#4b5563', fontSize: '13.5px', lineHeight: 1.7, margin: 0 }}>
-                {leader.bio}
+            <div className="split__r" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              <p className="t-lead" data-reveal="fade">
+                We limit how many buildings we take on each year. It keeps our directors, engineers and site teams close to every
+                foundation pour.
+              </p>
+              <p className="t-body mute" data-reveal="fade">
+                Today that means {PROJECTS_DATA.length} buildings and {homes} homes in Gulshan, Baridhara, Uttara and Bashundhara.
+                Some stand on land we bought; most on land we develop with the families who own it, who keep half of what we
+                build.
+              </p>
+              <p className="t-body mute" data-reveal="fade">
+                Our tagline, the signature foundation for the future, is a promise about the part of a building nobody sees: the
+                soil test, the piles, the steel and the concrete.
               </p>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 
-    </div>
-  );
+      <section className="sec formwork" data-theme="dark" data-level="02" data-level-name="Principles">
+        <div className="wrap">
+          <Datum level="02" label="Principles" />
+          <div className="shead">
+            <h2 className="d-1 shead__title" data-reveal="lines">
+              Four things we will not trade
+            </h2>
+          </div>
+          <div className="cols" style={{ ['--n' as string]: 4 }}>
+            {PRINCIPLES.map((p, i) => (
+              <div key={p.title} className="cell" data-reveal="fade" data-delay={i * 0.06}>
+                <h3 className="d-3">{p.title}</h3>
+                <p>{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="sec sec--concrete" data-theme="light" data-level="03" data-level-name="Next step">
+        <div className="wrap">
+          <Datum level="03" label="Next step" />
+          <div className="shead" style={{ marginBottom: 0 }}>
+            <h2 className="d-1 shead__title" data-reveal="lines">
+              Walk a site with us
+            </h2>
+            <div className="shead__aside">
+              <p className="t-body mute">See the concrete, the steel and the floor you are interested in, with one of our engineers.</p>
+              <Button href="/contact">Arrange a visit</Button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  )
 }

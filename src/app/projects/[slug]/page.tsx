@@ -1,48 +1,67 @@
-import React from 'react';
-import { notFound } from 'next/navigation';
-import { PROJECTS_DATA, Project } from '@/data/mockData';
-import ProjectDetailClient from './ProjectDetailClient';
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 
-interface PageProps {
-  params: Promise<{
-    slug: string;
-  }>;
+import { LOCATIONS_DATA, PROJECTS_DATA } from '@/data/mockData'
+import { SITE } from '@/lib/site'
+
+import ProjectDetailClient from './ProjectDetailClient'
+
+export function generateStaticParams() {
+  return PROJECTS_DATA.map((p) => ({ slug: p.slug }))
 }
 
-export async function generateStaticParams() {
-  return PROJECTS_DATA.map((project) => ({
-    slug: project.slug,
-  }));
-}
-
-export async function generateMetadata({ params }: PageProps) {
-  const { slug } = await params;
-  const project = PROJECTS_DATA.find((p) => p.slug === slug);
-
-  if (!project) {
-    return {
-      title: 'Project Not Found | Act Development',
-    };
-  }
-
+export async function generateMetadata({ params }: PageProps<'/projects/[slug]'>): Promise<Metadata> {
+  const { slug } = await params
+  const p = PROJECTS_DATA.find((x) => x.slug === slug)
+  if (!p) return { title: 'Building not found' }
   return {
-    title: `${project.title} - ${project.locationName} | Act Development`,
-    description: `${project.tagline}. RAJUK approved luxury residence with ${project.landAreaKatha} Katha plot, ${project.sizeRangeSft} floor plates in ${project.locationName}, Dhaka.`,
+    title: `${p.title}, ${p.locationName}`,
+    description: `${p.tagline}. ${p.sizeRangeSft} homes on a ${p.landAreaKatha} katha plot in ${p.locationName}, Dhaka.`,
+    alternates: { canonical: `/projects/${p.slug}` },
     openGraph: {
-      title: `${project.title} | Luxury Real Estate Dhaka`,
-      description: project.description,
-      images: [{ url: project.heroImage }],
+      title: `${p.title}, ${p.locationName} | ${SITE.name}`,
+      description: p.description,
+      images: [{ url: p.heroImage, alt: `${p.title}, ${p.locationName}` }],
+      type: 'article',
     },
-  };
+  }
 }
 
-export default async function ProjectDetailPage({ params }: PageProps) {
-  const { slug } = await params;
-  const project = PROJECTS_DATA.find((p) => p.slug === slug);
+export default async function ProjectPage({ params }: PageProps<'/projects/[slug]'>) {
+  const { slug } = await params
+  const p = PROJECTS_DATA.find((x) => x.slug === slug)
+  if (!p) notFound()
+  const loc = LOCATIONS_DATA.find((l) => l.id === p.locationId)
 
-  if (!project) {
-    notFound();
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
+          { '@type': 'ListItem', position: 2, name: 'Residences', item: `${SITE.url}/projects` },
+          { '@type': 'ListItem', position: 3, name: p.title, item: `${SITE.url}/projects/${p.slug}` },
+        ],
+      },
+      {
+        '@type': 'ApartmentComplex',
+        name: p.title,
+        description: p.description,
+        url: `${SITE.url}/projects/${p.slug}`,
+        image: `${SITE.url}${p.heroImage}`,
+        address: { '@type': 'PostalAddress', streetAddress: p.address, addressLocality: 'Dhaka', addressCountry: 'BD' },
+        ...(loc ? { geo: { '@type': 'GeoCoordinates', latitude: loc.latitude, longitude: loc.longitude } } : {}),
+        numberOfAccommodationUnits: p.totalUnits,
+        amenityFeature: p.amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a.name, value: true })),
+      },
+    ],
   }
 
-  return <ProjectDetailClient project={project} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
+      <ProjectDetailClient project={p} />
+    </>
+  )
 }
