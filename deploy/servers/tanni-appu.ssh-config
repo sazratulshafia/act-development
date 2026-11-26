@@ -1,0 +1,15 @@
+# Display name: Tanni Appu's Server
+# Append this block to ~/.ssh/config. Each person supplies their OWN private key.
+# Quazi's dedicated private key stays on his computer and is not in this repo.
+Host tanni-appu-server
+    HostName 189.49.98.254
+    Port 65002
+    User u714050312
+    IdentityFile ~/.ssh/id_ed25519_tanni_appu_act
+    IdentitiesOnly yes
+    StrictHostKeyChecking yes
+    ServerAliveInterval 30
+
+# Compare a new host's ED25519 fingerprint with hPanel BEFORE trusting it:
+# SHA256:fqV4EMOl9lLy2n0F+8dNUyNLFl4qrxZBdzW3JCYyfXM
+# Connect with: ssh tanni-appu-server

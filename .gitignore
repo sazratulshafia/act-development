@@ -32,8 +32,11 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 .secrets
 .secrets/*
+*.dump
+*.sql.gz
 
 # vercel
 .vercel

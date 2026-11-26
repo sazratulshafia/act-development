@@ -1,0 +1,31 @@
+{
+  "name": "Tanni Appu's Server",
+  "repositoryOwner": "sazratulshafia",
+  "repository": "https://github.com/sazratulshafia/act-development",
+  "sshAlias": "tanni-appu-server",
+  "host": "189.49.98.254",
+  "port": 65002,
+  "username": "u714050312",
+  "hostKeyEd25519": "SHA256:fqV4EMOl9lLy2n0F+8dNUyNLFl4qrxZBdzW3JCYyfXM",
+  "verifiedOn": "2026-11-26",
+  "hostKeyVerification": "Live ED25519 fingerprint matches the supplied Hostinger dashboard screenshot.",
+  "hostingType": "unconfirmed; SSH details resemble Hostinger Web/Cloud hosting",
+  "plan": null,
+  "cpu": null,
+  "ram": null,
+  "storage": null,
+  "capacityVerified": false,
+  "authentication": "blocked: deployment public key must be added by the hosting owner",
+  "lastConnectionResult": "SSH host key verified; authentication denied (publickey,password). Screenshot showed SSH INACTIVE; current dashboard status is unverified.",
+  "migrationStatus": "pending: verify account access, Node.js support, PostgreSQL placement and plan limits before cutover",
+  "currentProduction": {
+    "host": "91.98.166.101",
+    "url": "https://actdev.com.bd",
+    "application": "act-web",
+    "database": "act-db",
+    "databaseVolume": "act_db",
+    "sourceDirectory": "/opt/act/src",
+    "secretFile": "/opt/act/act.env"
+  },
+  "handover": "docs/CLAUDE_HANDOVER.md"
+}

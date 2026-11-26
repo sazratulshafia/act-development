@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ACT Development
+
+Repository owner: [sazratulshafia](https://github.com/sazratulshafia) (Tanni Appu).
+
+Start with [the owner and Claude handover](docs/CLAUDE_HANDOVER.md) for the
+application map, verified production state, migration assessment and next steps.
+The requested destination is saved as **Tanni Appu's Server** in
+[`deploy/servers/tanni-appu.json`](deploy/servers/tanni-appu.json).
+Authentication and hosting capacity must be verified before migration.
+
+Current production runs on the Empire VPS with Docker, PostgreSQL and Traefik.
+`deploy/deploy.sh` is specific to that environment; changing its host alone is
+not a supported migration. Use `bash deploy/preflight.sh tanni-appu-server`
+for a read-only destination inventory after SSH access is enabled.
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies, copy the local configuration and start PostgreSQL:
 
 ```bash
+npm ci
+cp .env.example .env.local
+npm run db:up
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The sample database password is for local development only. Read `AGENTS.md`
+before changing framework code. Project pages currently use `src/data/mockData.ts`;
+inquiries are stored in PostgreSQL.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Never commit real environment files, private keys, database dumps or inquiry exports.
+Use the handover for production deployment and rollback procedures.
