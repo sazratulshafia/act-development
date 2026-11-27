@@ -1,6 +1,7 @@
 # ACT Development: Tanni Appu / Claude handover
 
-Prepared 26 November 2026 (Asia/Bangkok). Recheck live state before acting.
+Prepared 26 November 2026; destination evidence updated 27 November 2026
+(Asia/Bangkok). Recheck live state before acting.
 
 ## Ownership and current result
 
@@ -13,8 +14,41 @@ Prepared 26 November 2026 (Asia/Bangkok). Recheck live state before acting.
   `Permission denied (publickey,password)` using the new dedicated key.
 - Screenshot showed SSH INACTIVE. Owner must enable access and add the public key.
 - No migration, destination deployment or DNS cutover has taken place.
-- We cannot yet confirm that everything can move. CPU, RAM, quota, root access,
-  Node.js Apps entitlement and destination PostgreSQL support are unverified.
+- New hPanel screenshots show 4 CPU cores, 4096 MB RAM, 100 GB disk, and frontend
+  AND backend Next.js support with Node 24.x/22.x/20.x/18.x. These are panel limits
+  and capabilities, not measured available capacity or a successful deployment.
+- We cannot yet confirm a complete migration. Exact plan name, account access,
+  app-specific limits, external PostgreSQL setup and staging tests remain outstanding.
+
+## New destination evidence: 27 November 2026
+
+The owner supplied two screenshots, saved without modification:
+
+- [Plan details](hosting-evidence/2026-11-27/plan-details.png): 100 GB disk,
+  4096 MB RAM, 4 CPU cores, 2,000,000 inodes, 200 max processes, 100 PHP workers;
+  server `server789` in Asia (India), backups in Singapore. Plan name is not shown.
+- [Web App details](hosting-evidence/2026-11-27/web-app-details.png): Next.js appears
+  in both frontend and backend framework lists; Node 24.x, 22.x, 20.x and 18.x;
+  npm (default), yarn and pnpm.
+
+The panel layout, PHP workers and `public_html` account support the managed Web/Cloud
+hosting classification. Do not describe these screenshots as proof of root-access VPS
+or as proof that our public key has been added. A fresh SSH attempt with our dedicated
+key still returned `Permission denied (publickey,password)` on 27 November.
+
+Migration assessment: the app has a supported Next.js runtime path. Under Hostinger's
+documented managed-hosting database policy, existing PostgreSQL must move to an
+external PostgreSQL provider (ideally in the owner's account), or the application
+would require a separate MySQL migration. No database provider was created, chosen
+or paid for, and no database engine conversion was performed. Do not promise the
+unchanged Docker/PostgreSQL stack will fit this managed account.
+
+Live DNS lookup on 27 November verified `frank.ns.cloudflare.com` and
+`poppy.ns.cloudflare.com` as the domain's authoritative nameservers. Website A
+records returned Cloudflare proxy IPs. Keep these nameservers: the panel suggestion
+to use `nova.dns-parking.com` / `cosmos.dns-parking.com` is provider UI text, not an
+instruction from the owner. With Cloudflare authoritative, website DNS cutover can
+be done there without BTCL login. Preserve mail and other unrelated records.
 
 ## What is running now
 
@@ -66,8 +100,8 @@ Private keys are intentionally absent from the handover and Git.
 
 ## Migration decision
 
-SSH on port 65002 with a `u...` account resembles Hostinger managed Web/Cloud hosting;
-that is an inference, not proof of the purchased plan or VPS root access.
+The new hPanel evidence supports managed Web/Cloud hosting, with advertised Next.js
+support. The purchased plan name and root access are still not established.
 
 | Actual destination | Can everything move unchanged? | Required path |
 | --- | --- | --- |
